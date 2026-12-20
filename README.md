@@ -4,7 +4,7 @@ Aplicación web gratuita y de código abierto para **diseño de experimentos de 
 
 Todo el cálculo ocurre en el navegador del usuario: no hay servidor ni base de datos.
 
-**Usar la aplicación:** https://mordesigform.pages.dev
+**Usar la aplicación:** https://mordesigform.juliocesarperezarango2.workers.dev
 
 **Código fuente:** https://github.com/Reykor1998/mordesigform
 
