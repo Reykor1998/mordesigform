@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # Si Cloudflare le asignó otra dirección, cámbiela aquí y en sitemap.xml
-Sitemap: https://mordesigform.pages.dev/sitemap.xml
+Sitemap: https://mordesigform.http://juliocesarperezarango2.workers.dev/
