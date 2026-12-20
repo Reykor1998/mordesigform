@@ -1,0 +1,74 @@
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f6fb;
+      color: #0f172a;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .tab-panel {
+      display: none;
+    }
+    .tab-panel.active {
+      display: block;
+      animation: fadeSlide 0.2s ease-out;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .glass-header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #1e3a8a 55%, #1d4ed8 100%);
+    }
+    .step-btn {
+      transition: all 0.18s ease;
+    }
+    .step-btn.active {
+      background-color: #ffffff;
+      color: #1e3a8a;
+      box-shadow: 0 2px 8px rgba(30, 58, 138, 0.12);
+    }
+    .step-btn.active .step-badge {
+      background-color: #2563eb;
+      color: #ffffff;
+    }
+    .subtab-btn.active {
+      background-color: #1e3a8a;
+      color: #ffffff;
+      border-color: #1e3a8a;
+    }
+    .lang-btn.lang-active {
+      background-color: #ffffff;
+      color: #1e3a8a;
+    }
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .data-table th {
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.6rem 0.65rem;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 0.5rem 0.65rem;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+    .data-table tbody tr:hover {
+      background-color: #f8faff;
+    }
+    /* Scrollbar discreto */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }

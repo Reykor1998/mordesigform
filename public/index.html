@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MorDesigForm — Diseño de Experimentos de Mezclas, ANOVA de Scheffé y Optimización</title>
+  <meta name="description" content="MorDesigForm: aplicación web gratuita y de código abierto para diseño de experimentos de mezclas (centroide simplex, reticular simplex, vértices extremos), curva FDS, ANOVA de Scheffé, Box-Cox, trazas de Cox y optimización multiobjetivo de Derringer-Suich, con informes PDF y Excel. Todo el cálculo se hace en tu navegador." />
+  <meta name="keywords" content="diseño de mezclas, mixture design, Scheffé, vértices extremos, simplex centroide, simplex lattice, ANOVA, superficie de respuesta, deseabilidad Derringer Suich, FDS, Box-Cox, MorDesigForm" />
+  <meta name="author" content="MorDesigForm" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MorDesigForm — Diseño de Experimentos de Mezclas" />
+  <meta property="og:description" content="Diseño de mezclas, ANOVA de Scheffé y optimización multiobjetivo en el navegador, con informes PDF." />
+  <meta property="og:locale" content="es_PE" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "MorDesigForm",
+    "applicationCategory": "EducationalApplication",
+    "applicationSubCategory": "Statistical software",
+    "operatingSystem": "Web (Chrome, Edge, Firefox, Safari)",
+    "inLanguage": "es",
+    "softwareVersion": "1.1",
+    "description": "Aplicación web de código abierto para diseño de experimentos de mezclas, modelado polinomial de Scheffé, ANOVA y optimización multiobjetivo de Derringer-Suich.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+  }
+  </script>
+
+  <!-- Estilos Tailwind v3 precompilados (sin CDN, apto para producción) -->
+  <link rel="stylesheet" href="assets/tailwind.css" />
+  <!-- Plotly para gráficos científicos 2D/3D -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <!-- SheetJS para exportación a Excel (.xlsx) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- pdf-lib para los informes PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <!-- Tipografías -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/estilos.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- BARRA SUPERIOR -->
+  <header class="glass-header text-white sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Identidad -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur border border-white/25 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 3 21 19 3 19" stroke-linejoin="round" />
+            <circle cx="12" cy="13.5" r="2.2" fill="currentColor" />
+            <line x1="12" y1="3" x2="12" y2="11.3" stroke-dasharray="2 2" />
+            <line x1="21" y1="19" x2="13.9" y2="14.6" stroke-dasharray="2 2" />
+            <line x1="3" y1="19" x2="10.1" y2="14.6" stroke-dasharray="2 2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">MorDesigForm</h1>
+          <p class="text-[11px] sm:text-xs text-blue-100/90 font-medium">Diseño de Mezclas y Optimización</p>
+        </div>
+      </div>
+
+      <!-- Acciones Globales -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center rounded-xl bg-white/10 border border-white/25 p-0.5" data-noi18n title="Idioma / Language">
+          <button type="button" data-lang-btn="es" onclick="setLanguage('es')" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer transition">ES</button>
+          <button type="button" data-lang-btn="en" onclick="setLanguage('en')" class="lang-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer transition">EN</button>
+        </div>
+        <input type="file" id="project-file-input" accept=".json,application/json" class="hidden" onchange="openProjectFile(this)" />
+        <button type="button" onclick="document.getElementById('project-file-input').click()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs transition cursor-pointer">
+          Abrir proyecto
+        </button>
+        <button type="button" onclick="saveProjectFile()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs transition cursor-pointer">
+          Guardar proyecto
+        </button>
+        <button type="button" onclick="exportCompleteExcel()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs transition cursor-pointer">
+          Exportar Excel (.xlsx)
+        </button>
+        <div class="relative">
+          <button type="button" id="pdf-menu-btn" onclick="togglePdfMenu(event)" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs shadow-sm transition cursor-pointer flex items-center gap-1.5">
+            Informes PDF <span class="text-[10px]">▼</span>
+          </button>
+          <div id="pdf-menu" class="hidden absolute right-0 mt-2 w-64 rounded-xl bg-white text-slate-800 shadow-xl border border-slate-200 py-1.5 z-50">
+            <button type="button" onclick="generatePdfReport('datos')" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-indigo-50 cursor-pointer">1. Informe de Diseño y Datos</button>
+            <button type="button" onclick="generatePdfReport('anova')" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-indigo-50 cursor-pointer">2. Informe de ANOVA y Gráficos</button>
+            <button type="button" onclick="generatePdfReport('optim')" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-indigo-50 cursor-pointer">3. Informe de Optimización</button>
+            <div class="border-t border-slate-100 my-1"></div>
+            <button type="button" onclick="generatePdfReport('completo')" class="w-full text-left px-4 py-2 text-xs font-bold text-indigo-800 hover:bg-indigo-50 cursor-pointer">Informe completo (1 + 2 + 3)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NAVEGACIÓN POR PASOS -->
+    <div class="bg-indigo-950/40 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap gap-2">
+        <button id="tab-btn-1" type="button" onclick="switchTab(1)" class="step-btn active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-blue-100 hover:bg-white/10 flex items-center gap-2 cursor-pointer">
+          <span class="step-badge w-5 h-5 rounded-md bg-white/20 text-[11px] font-bold flex items-center justify-center">01</span>
+          <span>Diseño</span>
+        </button>
+        <button id="tab-btn-2" type="button" onclick="switchTab(2)" class="step-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-blue-100 hover:bg-white/10 flex items-center gap-2 cursor-pointer">
+          <span class="step-badge w-5 h-5 rounded-md bg-white/20 text-[11px] font-bold flex items-center justify-center">02</span>
+          <span>Datos</span>
+        </button>
+        <button id="tab-btn-3" type="button" onclick="switchTab(3)" class="step-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-blue-100 hover:bg-white/10 flex items-center gap-2 cursor-pointer">
+          <span class="step-badge w-5 h-5 rounded-md bg-white/20 text-[11px] font-bold flex items-center justify-center">03</span>
+          <span>ANOVA y Gráficos</span>
+        </button>
+        <button id="tab-btn-4" type="button" onclick="switchTab(4)" class="step-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-blue-100 hover:bg-white/10 flex items-center gap-2 cursor-pointer">
+          <span class="step-badge w-5 h-5 rounded-md bg-white/20 text-[11px] font-bold flex items-center justify-center">04</span>
+          <span>Optimización</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-grow">
+
+    <!-- ========================================================= -->
+    <!-- PESTAÑA 01: DISEÑO EXPERIMENTAL (DOE & FDS)               -->
+    <!-- ========================================================= -->
+    <section id="panel-1" class="tab-panel active space-y-6">
+      <div class="card-surface px-5 py-3.5 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-700">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-800">Cómo empezar</span>
+        <span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">1</span><span>Defina componentes y límites</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">2</span><span>Pulse «Aceptar» para generar el diseño</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">3</span><span>En «Datos» agregue sus respuestas y pegue las mediciones</span></span>
+        <span class="flex items-center gap-1.5"><span class="w-5 h-5 rounded-md bg-indigo-600 text-white text-[11px] font-bold flex items-center justify-center">4</span><span>Revise el ANOVA y optimice</span></span>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Tarjeta Izquierda: Configuración del Diseño -->
+        <div class="lg:col-span-6 card-surface p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Crear Diseño de Mezcla</h2>
+              <p class="text-xs text-slate-500">Define el tipo de diseño, grado y esquema de réplicas.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[11px]">Paso 1</span>
+          </div>
+
+          <!-- Tipo de diseño -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tipo de Diseño</div>
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-white cursor-pointer">
+              <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+                <input type="radio" name="design-type" value="simplex_centroid" onchange="onDesignTypeChange()" class="accent-indigo-600 w-4 h-4" />
+                Centroide simplex
+              </span>
+              <span class="text-xs text-slate-400">(3 a 10 comp.)</span>
+            </label>
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-white cursor-pointer">
+              <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+                <input type="radio" name="design-type" value="simplex_lattice" onchange="onDesignTypeChange()" class="accent-indigo-600 w-4 h-4" />
+                Reticular simplex
+              </span>
+              <span class="text-xs text-slate-400">(3 a 10 comp.)</span>
+            </label>
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-white cursor-pointer">
+              <span class="flex items-center gap-2.5 text-sm font-medium text-slate-800">
+                <input type="radio" name="design-type" value="extreme_vertices" checked onchange="onDesignTypeChange()" class="accent-indigo-600 w-4 h-4" />
+                Vértices extremos
+              </span>
+              <span class="text-xs text-slate-400">(3 a 10 comp.)</span>
+            </label>
+          </div>
+
+          <!-- Número de componentes y total de mezcla -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="num-components" class="block text-xs font-semibold text-slate-700 mb-1">Número de componentes</label>
+              <select id="num-components" onchange="syncComponentCount(this.value)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white font-semibold text-slate-800">
+                <option value="3" selected>3 componentes</option>
+                <option value="4">4 componentes</option>
+                <option value="5">5 componentes</option>
+                <option value="6">6 componentes</option>
+                <option value="7">7 componentes</option>
+                <option value="8">8 componentes</option>
+                <option value="9">9 componentes</option>
+                <option value="10">10 componentes</option>
+              </select>
+            </div>
+            <div>
+              <label for="mixture-total" class="block text-xs font-semibold text-slate-700 mb-1">Total de la mezcla (Σ xᵢ)</label>
+              <input type="number" id="mixture-total" value="1.0" step="any" min="0.001" oninput="updateBoundsValidation()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono-code font-semibold text-slate-800" />
+            </div>
+          </div>
+
+          <!-- Sub-pestañas: Diseños / Variables de proceso / Opciones -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="subtab-btn-designs" onclick="switchSubTab('designs')" class="subtab-btn active px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold cursor-pointer transition">
+                Diseños...
+              </button>
+              <button type="button" id="subtab-btn-process" onclick="switchSubTab('process')" class="subtab-btn px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer transition">
+                Variables de proceso...
+              </button>
+              <button type="button" id="subtab-btn-options" onclick="switchSubTab('options')" class="subtab-btn px-3.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white hover:bg-slate-50 cursor-pointer transition">
+                Opciones...
+              </button>
+            </div>
+
+            <!-- Subpanel: Diseños -->
+            <div id="subpanel-designs" class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <label for="design-degree" class="text-xs font-semibold text-slate-700">Grado del diseño</label>
+                <select id="design-degree" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold bg-white text-slate-800">
+                  <option value="1">1 (Solo Vértices)</option>
+                  <option value="2" selected>2 (Vértices + Aristas)</option>
+                  <option value="3">3 (Vértices + Aristas + Caras)</option>
+                </select>
+              </div>
+
+              <div class="space-y-2 pt-1 border-t border-slate-200/70">
+                <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="aug-center" checked class="accent-indigo-600 w-4 h-4 rounded" />
+                  Ampliar el diseño con punto central
+                </label>
+                <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="aug-axial" checked class="accent-indigo-600 w-4 h-4 rounded" />
+                  Ampliar el diseño con puntos axiales
+                </label>
+              </div>
+
+              <div class="space-y-2.5 pt-2 border-t border-slate-200/70">
+                <div class="text-xs font-bold text-slate-700">Replicar puntos del diseño</div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input type="radio" name="rep-mode" value="all" checked onchange="toggleRepModeUI()" class="accent-indigo-600 w-4 h-4" />
+                    Número de réplicas para todo el diseño:
+                  </label>
+                  <select id="rep-all-count" class="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono-code font-bold bg-white">
+                    <option value="1">1</option>
+                    <option value="2" selected>2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                  </select>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input type="radio" name="rep-mode" value="by_type" onchange="toggleRepModeUI()" class="accent-indigo-600 w-4 h-4" />
+                  Número de réplicas por tipo de punto:
+                </label>
+
+                <div id="rep-by-type-box" class="grid grid-cols-2 sm:grid-cols-4 gap-2 opacity-50 pointer-events-none transition">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Vértices</label>
+                    <input type="number" id="rep-vertex" value="2" min="1" max="5" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono-code text-center bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Cent. Arista</label>
+                    <input type="number" id="rep-edge" value="1" min="1" max="5" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono-code text-center bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Punto Central</label>
+                    <input type="number" id="rep-center" value="3" min="1" max="8" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono-code text-center bg-white" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Axiales</label>
+                    <input type="number" id="rep-axial" value="1" min="1" max="5" class="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs font-mono-code text-center bg-white" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Subpanel: Variables de Proceso -->
+            <div id="subpanel-process" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-700">Factores de proceso (opcional, máx. 2)</span>
+                <button type="button" onclick="addProcessVariable()" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer">
+                  + Agregar factor
+                </button>
+              </div>
+              <div id="process-vars-container" class="space-y-2 text-xs text-slate-500">
+                Sin variables de proceso configuradas.
+              </div>
+            </div>
+
+            <!-- Subpanel: Opciones -->
+            <div id="subpanel-options" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+              <label class="flex items-center gap-2.5 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" id="opt-randomize" class="accent-indigo-600 w-4 h-4 rounded" />
+                Aleatorizar el orden de las corridas
+              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="opt-seed" class="block text-xs font-semibold text-slate-600 mb-1">Semilla aleatoria</label>
+                  <input type="number" id="opt-seed" value="42" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-mono-code bg-white" />
+                </div>
+                <div>
+                  <label for="fds-model-type" class="block text-xs font-semibold text-slate-600 mb-1">Modelo para evaluación FDS</label>
+                  <select id="fds-model-type" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold bg-white">
+                    <option value="linear">Lineal</option>
+                    <option value="quadratic" selected>Cuadrático</option>
+                    <option value="special_cubic">Cúbico Especial</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta Derecha: Componentes y Límites -->
+        <div class="lg:col-span-6 card-surface p-5 sm:p-6 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Componentes y Límites</h2>
+                <p class="text-xs text-slate-500">Establece los límites inferiores (Lᵢ) y superiores (Uᵢ).</p>
+              </div>
+              <button type="button" onclick="addIngredientRow()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition cursor-pointer">
+                + Ingrediente
+              </button>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-center data-table">
+                <thead>
+                  <tr>
+                    <th>Comp.</th>
+                    <th class="text-left">Nombre</th>
+                    <th>Inferior (Lᵢ)</th>
+                    <th>Superior (Uᵢ)</th>
+                    <th>Rango Δ</th>
+                    <th>Quitar</th>
+                  </tr>
+                </thead>
+                <tbody id="ingredients-tbody"></tbody>
+              </table>
+            </div>
+
+            <!-- Resumen de validación -->
+            <div id="bounds-status-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+            <button type="button" onclick="generateDesignAndFDS(true)" class="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+              Aceptar — Generar Diseño y Evaluar FDS
+            </button>
+            <button type="button" onclick="switchTab(2)" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm transition cursor-pointer">
+              Ver Hoja de Datos →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta Inferior: Evaluación FDS -->
+      <div class="card-surface p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Curva Fraction of Design Space (FDS)</h2>
+            <p class="text-xs text-slate-500">Error estándar relativo de predicción sobre la región factible.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-mono-code text-[11px] font-semibold">2,000 puntos simulados</span>
+        </div>
+
+        <div id="fds-kpis" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4"></div>
+        <div id="plot-fds" class="w-full h-[350px]"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PESTAÑA 02: MATRIZ Y DATOS DE LABORATORIO                 -->
+    <!-- ========================================================= -->
+    <section id="panel-2" class="tab-panel space-y-5">
+      <div class="card-surface p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Hoja de Datos Experimentales</h2>
+            <p class="text-xs text-slate-500">Edita directamente las celdas o pega columnas desde una hoja de cálculo (Ctrl+V). Usa ✕ para eliminar respuestas.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="new-resp-input" maxlength="60" aria-label="Nueva respuesta" placeholder="Nueva respuesta (ej. Color)" class="w-48 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button type="button" onclick="addNewResponseColumn()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+              + Respuesta
+            </button>
+            <button type="button" onclick="switchTab(3)" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition cursor-pointer">
+              Analizar ANOVA →
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 max-h-[540px]">
+          <table id="exp-data-table" class="w-full text-center data-table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PESTAÑA 03: ANOVA, MODELOS Y SUPERFICIES 2D/3D            -->
+    <!-- ========================================================= -->
+    <section id="panel-3" class="tab-panel space-y-5">
+      <!-- Barra de Controles Estadísticos -->
+      <div class="card-surface p-5 space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-3">
+            <label for="anova-poly-select" class="block text-xs font-bold text-slate-700 mb-1">Polinomio de Scheffé</label>
+            <select id="anova-poly-select" onchange="runFullANOVAAndPlots(true)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-800">
+              <option value="linear">Lineal</option>
+              <option value="quadratic" selected>Cuadrático (Interacciones Binarias)</option>
+              <option value="special_cubic">Cúbico Especial</option>
+              <option value="full_cubic">Cúbico Completo</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="anova-alpha-select" class="block text-xs font-bold text-slate-700 mb-1">Nivel de Significancia (α)</label>
+            <div class="flex items-center gap-2">
+              <select id="anova-alpha-select" onchange="onAlphaSelectChange()" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-800">
+                <option value="0.05" selected>α = 0.05 (Confianza 95%)</option>
+                <option value="0.10">α = 0.10 (Confianza 90%)</option>
+                <option value="custom">Otro α (Personalizado)...</option>
+              </select>
+              <div id="custom-alpha-wrap" class="hidden flex items-center gap-1.5">
+                <input type="number" id="custom-alpha-input" value="0.01" min="0.001" max="0.49" step="0.01" onchange="runFullANOVAAndPlots(true)" class="w-20 rounded-xl border border-indigo-400 px-2.5 py-2 text-xs font-mono-code font-bold text-center" />
+                <span id="custom-conf-badge" class="text-[11px] font-bold text-indigo-700 whitespace-nowrap">IC 99%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="md:col-span-3">
+            <label for="ternary-slice-select" class="block text-xs font-bold text-slate-700 mb-1">Corte Ternario (3 Comp.)</label>
+            <select id="ternary-slice-select" onchange="runFullANOVAAndPlots(false)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm font-semibold bg-white text-slate-800"></select>
+          </div>
+
+          <div class="md:col-span-2">
+            <button type="button" onclick="runFullANOVAAndPlots(true)" class="w-full px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+              Recalcular
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs">
+          <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="anova-backward-chk" checked onchange="runFullANOVAAndPlots(true)" class="accent-indigo-600 w-4 h-4 rounded" />
+            Depurar términos de interacción no significativos (p &gt; α)
+          </label>
+          <span id="active-conf-pill" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-[11px]">
+            α = 0.05 · Confianza 95%
+          </span>
+        </div>
+      </div>
+
+      <!-- Contenedor Dinámico de Resultados ANOVA y Gráficos -->
+      <div id="anova-results-root" class="space-y-6"></div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PESTAÑA 04: OPTIMIZACIÓN MULTIOBJETIVO Y CONFIRMACIÓN     -->
+    <!-- ========================================================= -->
+    <section id="panel-4" class="tab-panel space-y-6">
+      <!-- Metas de Deseabilidad -->
+      <div class="card-surface p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Optimización Multiobjetivo (Derringer-Suich)</h2>
+            <p class="text-xs text-slate-500">Ajusta metas, excluye respuestas para optimizar individualmente o inclúyelas todas en conjunto.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <label for="opt-n-confirm" class="text-xs font-semibold text-slate-600">Corridas (n):</label>
+            <input type="number" id="opt-n-confirm" value="3" min="1" max="20" class="w-16 rounded-xl border border-slate-300 px-2 py-1.5 text-sm text-center font-mono-code font-bold" />
+            <button type="button" onclick="runMultiObjectiveOptimization(true)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer">
+              Optimizar
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra dinámica de respuestas activas / excluidas -->
+        <div id="opt-response-selector-bar" class="mb-4 p-3 rounded-xl bg-slate-50 border border-slate-200/90 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+          <table id="goals-config-table" class="w-full text-xs sm:text-sm text-center border-collapse"></table>
+        </div>
+      </div>
+
+      <!-- Tablas de Soluciones y Confirmación -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <div class="card-surface p-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Top 5 Formulaciones Óptimas</h3>
+            <span id="opt-desir-badge" class="text-xs font-bold text-indigo-700"></span>
+          </div>
+          <div id="opt-top5-table" class="overflow-x-auto"></div>
+        </div>
+
+        <div class="card-surface p-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-3">
+            <h3 id="opt-confirm-heading" class="text-sm font-bold text-slate-900">Intervalos de Confirmación (IC / IP 95%)</h3>
+            <span class="text-[11px] font-semibold text-slate-500">Validación piloto</span>
+          </div>
+          <div id="opt-confirmation-table" class="overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <!-- Gráficos de Optimización (con cabeceras limpias y separadas) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card-surface overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Zona Factible (Sweet Spot)</h3>
+            <span class="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">Superposición</span>
+          </div>
+          <div class="p-3">
+            <div id="plot-overlay-sweetspot" class="w-full h-[460px]"></div>
+          </div>
+        </div>
+
+        <div class="card-surface overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Mapa Ternario de Deseabilidad Global (D)</h3>
+            <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">0.00 – 1.00</span>
+          </div>
+          <div class="p-3">
+            <div id="plot-desirability-ternary" class="w-full h-[460px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-surface overflow-hidden">
+        <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-slate-900">Perfiles de Deseabilidad y Formulación Óptima</h3>
+          <span id="opt-ramps-subtitle" class="text-xs font-mono-code font-semibold text-slate-600"></span>
+        </div>
+        <div class="p-3">
+          <div id="plot-desirability-ramps" class="w-full h-[420px]"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white py-4 px-6 text-center text-xs text-slate-500 space-y-2">
+    <p>MorDesigForm v1.1 · Análisis Estadístico de Diseños de Mezclas y Optimización Multiobjetivo · Todo el cálculo se realiza en su navegador: sus datos no se envían a ningún servidor.</p>
+    <details class="max-w-3xl mx-auto text-left">
+      <summary class="cursor-pointer font-semibold text-indigo-700 text-center">Aviso de privacidad</summary>
+      <div class="mt-2 space-y-1.5 text-slate-600">
+        <p>MorDesigForm no pide registro y no recopila datos personales. Los datos experimentales que usted ingresa se procesan solo en su navegador y no se envían a ningún servidor.</p>
+        <p>No se usan cookies. El navegador guarda únicamente su preferencia de idioma (almacenamiento local), que puede borrar cuando quiera desde la configuración del navegador.</p>
+        <p>Para mostrar la página se descargan librerías y tipografías desde jsDelivr, Plotly y Google Fonts, y el sitio se aloja en Cloudflare. Estos proveedores reciben datos técnicos de la conexión (dirección IP y navegador) según sus propias políticas.</p>
+        <p>Responsable y contacto (Ley N.° 29733): <span data-noi18n>Julio César Pérez Arango · juliocesarperezarango2@gmail.com</span></p>
+      </div>
+    </details>
+  </footer>
+  <noscript>
+    <div style="padding:1rem;text-align:center">MorDesigForm requiere JavaScript activado.</div>
+  </noscript>
+
+  <!-- NOTIFICACIÓN TOAST -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-md px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-xl transition-all"></div>
+
+  <!-- ====================================================================== -->
+  <!-- MOTOR ESTADÍSTICO, ÁLGEBRA LINEAL Y CONTROLADOR DE INTERFAZ            -->
+  <!-- ====================================================================== -->
+  <script src="js/i18n.js"></script>
+  <script src="js/motor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
